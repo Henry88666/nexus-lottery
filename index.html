@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎁 幸运大抽奖 — NEXUS Lucky Draw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-1: #0d0b2e; --bg-2: #1a1333; --bg-3: #2d1b69;
+  --electric: #00D9FF; --electric-dim: rgba(0,217,255,0.15);
+  --deep-purple: #6C5CE7; --pink: #FF10F0;
+  --gold: #FFD700; --silver: #C0C0C0; --bronze: #CD7F32;
+  --diamond: #B9F2FF;
+  --success: #00E676; --warning: #FF9500; --error: #FF1744;
+  --white: #ffffff; --gray-1: rgba(255,255,255,0.9);
+  --gray-2: rgba(255,255,255,0.6); --gray-3: rgba(255,255,255,0.3);
+  --gray-4: rgba(255,255,255,0.1); --gray-5: rgba(255,255,255,0.05);
+  --shadow-neon: 0 0 20px rgba(0,217,255,0.3), 0 0 60px rgba(108,92,231,0.2);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-inset: inset 0 2px 8px rgba(0,0,0,0.4);
+  --radius: 20px; --radius-sm: 12px; --radius-xs: 8px;
+  --font: 'Noto Sans SC', 'Inter', sans-serif;
+  --font-num: 'Inter', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background: var(--bg-1);
+  color: var(--white);
+  min-height:100vh; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:rgba(0,217,255,0.3);border-radius:3px}
+
+/* ═══════════════════════════════════════════════════════════
+   BACKGROUND SYSTEM
+═══════════════════════════════════════════════════════════ */
+.bg-layer{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+}
+.bg-layer::before{
+  content:'';position:absolute;inset:0;
+  background: linear-gradient(135deg,#2D1B69 0%,#0F2027 50%,#1a1a2e 100%);
+}
+.bg-layer::after{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at 15% 20%, rgba(108,92,231,0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 75%, rgba(0,217,255,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,16,240,0.08) 0%, transparent 60%);
+}
+
+/* Star particles */
+#bgCanvas{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* Nebula drift */
+.nebula{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  animation: nebulaDrift 30s ease-in-out infinite;
+}
+@keyframes nebulaDrift{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(20px,-15px) scale(1.02)}
+  66%{transform:translate(-15px,10px) scale(0.98)}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════════ */
+.page{position:relative;z-index:2;min-height:100vh;padding:20px}
+.container{max-width:960px;margin:0 auto;padding:0 16px}
+
+.header{
+  text-align:center;padding:24px 0 16px;
+}
+.header .logo{
+  display:inline-flex;align-items:center;gap:12px;
+  font-size:28px;font-weight:900;
+  background:linear-gradient(90deg,#00D9FF,#6C5CE7,#FF10F0);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-0.5px;margin-bottom:6px;
+}
+.header .logo i{font-size:32px;-webkit-text-fill-color:initial;color:#00D9FF}
+.header .tagline{
+  font-size:14px;color:var(--gray-2);
+  animation: glow 3s ease-in-out infinite;
+}
+@keyframes glow{
+  0%,100%{text-shadow:0 0 8px rgba(0,217,255,0.3)}
+  50%{text-shadow:0 0 20px rgba(0,217,255,0.6),0 0 40px rgba(108,92,231,0.3)}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GLASS CARD BASE
+═══════════════════════════════════════════════════════════ */
+.glass-card{
+  background:rgba(255,255,255,0.05);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-card);
+  position:relative;overflow:hidden;
+}
+.glass-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,217,255,0.5),rgba(108,92,231,0.5),transparent);
+}
+.glass-card::after{
+  content:'';position:absolute;top:0;right:0;width:200px;height:200px;
+  background:radial-gradient(circle,rgba(0,217,255,0.06) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NEUMORPHIC TOGGLE
+═══════════════════════════════════════════════════════════ */
+.toggle-wrap{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:28px}
+.toggle-track{
+  width:56px;height:30px;background:rgba(255,255,255,0.08);
+  border-radius:15px;position:relative;cursor:pointer;
+  border:1px solid rgba(255,255,255,0.1);
+  box-shadow:var(--shadow-inset);
+  transition:all 0.3s;
+}
+.toggle-track.active{background:rgba(0,217,255,0.2);border-color:rgba(0,217,255,0.4)}
+.toggle-thumb{
+  width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(145deg,#e0e0e0,#b0b0b0);
+  position:absolute;top:2px;left:3px;
+  transition:all 0.3s cubic-bezier(0.68,-0.55,0.265,1.55);
+  box-shadow:0 2px 6px rgba(0,0,0,0.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;color:#555;
+}
+.toggle-track.active .toggle-thumb{
+  left:29px;
+  background:linear-gradient(145deg,#00D9FF,#0099cc);
+  box-shadow:0 0 12px rgba(0,217,255,0.6),0 2px 6px rgba(0,0,0,0.4);
+}
+.toggle-label{font-size:13px;font-weight:600;color:var(--gray-2)}
+
+/* ═══════════════════════════════════════════════════════════
+   MODE TABS
+═══════════════════════════════════════════════════════════ */
+.mode-tabs{
+  display:flex;align-items:center;gap:4px;
+  background:rgba(0,0,0,0.3);
+  border-radius:14px;padding:4px;
+  border:1px solid rgba(255,255,255,0.06);
+  margin-bottom:24px;
+}
+.mode-tab{
+  flex:1;padding:10px 16px;border-radius:10px;
+  border:none;background:transparent;color:var(--gray-2);
+  font-family:var(--font);font-size:14px;font-weight:600;
+  cursor:pointer;transition:all 0.3s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.mode-tab.active{
+  background:linear-gradient(135deg,rgba(0,217,255,0.2),rgba(108,92,231,0.2));
+  color:var(--white);
+  box-shadow:0 2px 12px rgba(0,217,255,0.15);
+}
+.mode-tab:not(.active):hover{color:var(--white);background:rgba(255,255,255,0.05)}
+.mode-indicator{
+  position:absolute;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,rgba(0,217,255,0.25),rgba(108,92,231,0.25));
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  pointer-events:none;z-index:0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FORM INPUTS
+═══════════════════════════════════════════════════════════ */
+.input-group{margin-bottom:16px}
+.input-label{
+  display:block;font-size:13px;font-weight:600;color:var(--gray-2);
+  margin-bottom:8px;letter-spacing:0.3px;
+}
+.input-label i{color:var(--electric);margin-right:6px}
+textarea.input,input.input,select.input{
+  width:100%;padding:12px 16px;
+  background:rgba(0,0,0,0.35);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:var(--radius-xs);
+  color:var(--white);font-family:var(--font);font-size:14px;
+  outline:none;transition:all 0.25s;
+  box-shadow:var(--shadow-inset);
+}
+textarea.input{resize:vertical;min-height:120px}
+textarea.input:focus,input.input:focus,select.input:focus{
+  border-color:rgba(0,217,255,0.5);
+  box-shadow:0 0 0 3px rgba(0,217,255,0.12),var(--shadow-inset);
+}
+textarea.input::placeholder,input.input::placeholder{color:var(--gray-3)}
+select.input{cursor:pointer}
+select.input option{background:#1a1333;color:var(--white)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ═══════════════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════════════ */
+.btn{
+  padding:14px 32px;border-radius:var(--radius-sm);
+  border:none;font-family:var(--font);font-size:15px;font-weight:700;
+  cursor:pointer;transition:all 0.25s;
+  position:relative;overflow:hidden;display:inline-flex;
+  align-items:center;justify-content:center;gap:8px;
+}
+.btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
+  opacity:0;transition:opacity 0.25s;
+}
+.btn:hover::before{opacity:1}
+.btn:active{transform:scale(0.97)}
+.btn-ripple{
+  position:absolute;border-radius:50%;
+  background:rgba(255,255,255,0.4);
+  transform:scale(0);animation:ripple 0.6s ease-out;
+  pointer-events:none;
+}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+.btn-primary{
+  background:linear-gradient(135deg,#00D9FF,#6C5CE7);
+  color:var(--white);
+  box-shadow:0 4px 20px rgba(0,217,255,0.35),0 2px 8px rgba(0,0,0,0.3);
+}
+.btn-primary:hover{
+  box-shadow:0 6px 30px rgba(0,217,255,0.5),0 4px 12px rgba(0,0,0,0.3);
+  transform:translateY(-2px);
+}
+.btn-primary:disabled{
+  background:rgba(255,255,255,0.1);color:var(--gray-3);
+  box-shadow:none;cursor:not-allowed;transform:none;
+}
+.btn-secondary{
+  background:rgba(255,255,255,0.08);
+  color:var(--white);border:1px solid rgba(255,255,255,0.15);
+}
+.btn-secondary:hover{background:rgba(255,255,255,0.12)}
+.btn-ghost{background:transparent;color:var(--gray-2);border:1px solid rgba(255,255,255,0.1)}
+.btn-ghost:hover{color:var(--white);border-color:rgba(255,255,255,0.2)}
+.btn-danger{
+  background:linear-gradient(135deg,#FF1744,#ff5252);
+  color:var(--white);
+  box-shadow:0 4px 16px rgba(255,23,68,0.3);
+}
+.btn-danger:hover{box-shadow:0 6px 24px rgba(255,23,68,0.5);transform:translateY(-1px)}
+.btn-sm{padding:8px 18px;font-size:13px;border-radius:var(--radius-xs)}
+.btn-lg{padding:18px 40px;font-size:17px;border-radius:16px}
+.btn-full{width:100%}
+.btn-group{display:flex;gap:10px}
+
+/* ═══════════════════════════════════════════════════════════
+   LOTTERY WHEEL AREA
+═══════════════════════════════════════════════════════════ */
+.lottery-section{padding:28px;margin-bottom:20px}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;
+}
+.section-title{
+  display:flex;align-items:center;gap:10px;
+  font-size:16px;font-weight:700;
+}
+.section-title i{color:var(--electric);font-size:18px}
+
+/* Wheel */
+.wheel-container{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;margin:20px 0;
+}
+.wheel-ring{
+  width:280px;height:280px;border-radius:50%;
+  position:relative;
+  background:conic-gradient(
+    #00D9FF 0deg 45deg, #6C5CE7 45deg 90deg,
+    #FF10F0 90deg 135deg, #FFD700 135deg 180deg,
+    #00E676 180deg 225deg, #FF9500 225deg 270deg,
+    #FF1744 270deg 315deg, #B9F2FF 315deg 360deg
+  );
+  box-shadow:0 0 40px rgba(0,217,255,0.3),0 0 80px rgba(108,92,231,0.2);
+  animation:wheelGlow 3s ease-in-out infinite;
+}
+@keyframes wheelGlow{
+  0%,100%{box-shadow:0 0 40px rgba(0,217,255,0.3),0 0 80px rgba(108,92,231,0.2)}
+  50%{box-shadow:0 0 60px rgba(0,217,255,0.5),0 0 100px rgba(108,92,231,0.3)}
+}
+.wheel-inner{
+  position:absolute;inset:16px;border-radius:50%;
+  background:linear-gradient(135deg,#1a1333,#0d0b2e);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 4px 20px rgba(0,0,0,0.6);
+}
+.wheel-center{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,#00D9FF,#6C5CE7);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;font-weight:900;color:var(--white);
+  box-shadow:0 0 20px rgba(0,217,255,0.4);
+  animation:spinGlow 2s ease-in-out infinite;
+}
+@keyframes spinGlow{
+  0%,100%{box-shadow:0 0 20px rgba(0,217,255,0.4),0 0 40px rgba(108,92,231,0.2)}
+  50%{box-shadow:0 0 30px rgba(0,217,255,0.6),0 0 60px rgba(108,92,231,0.3)}
+}
+.wheel-pointer{
+  position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-top:28px solid var(--white);
+  filter:drop-shadow(0 0 8px rgba(0,217,255,0.8));
+  z-index:10;
+}
+.wheel-segment-labels{position:absolute;inset:0}
+.wheel-label{
+  position:absolute;font-size:10px;font-weight:700;color:var(--white);
+  text-shadow:0 1px 4px rgba(0,0,0,0.8);
+}
+
+/* Spinning */
+.spinning .wheel-ring{
+  animation: spin 3s cubic-bezier(0.17,0.67,0.12,0.99);
+}
+@keyframes spin{to{transform:rotate(1800deg)}}
+
+/* ═══════════════════════════════════════════════════════════
+   ROLLING DISPLAY
+═══════════════════════════════════════════════════════════ */
+.rolling-display{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:24px 0;
+  min-height:80px;
+}
+.roll-number{
+  width:64px;height:72px;border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,255,255,0.1),rgba(255,255,255,0.05));
+  border:1px solid rgba(0,217,255,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-num);font-size:32px;font-weight:900;
+  color:var(--white);
+  box-shadow:0 4px 16px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.1);
+  animation:rollPulse 0.15s ease-in-out infinite;
+  position:relative;overflow:hidden;
+}
+.roll-number::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,0.08),transparent);
+}
+@keyframes rollPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
+
+/* ═══════════════════════════════════════════════════════════
+   RESULT DISPLAY
+═══════════════════════════════════════════════════════════ */
+.result-section{padding:24px 28px}
+.result-placeholder{
+  text-align:center;padding:40px 20px;
+  color:var(--gray-3);font-size:15px;
+}
+.result-placeholder i{font-size:40px;margin-bottom:12px;display:block;color:var(--gray-3)}
+.result-count{
+  font-size:48px;font-weight:900;
+  background:linear-gradient(135deg,#00D9FF,#6C5CE7,#FF10F0);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1;text-align:center;margin-bottom:8px;
+}
+.result-label{font-size:14px;color:var(--gray-2);text-align:center}
+
+/* ═══════════════════════════════════════════════════════════
+   AWARD SETTINGS
+═══════════════════════════════════════════════════════════ */
+.award-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.award-tab{
+  padding:8px 16px;border-radius:20px;
+  border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.05);
+  color:var(--gray-2);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all 0.25s;
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--font);
+}
+.award-tab.active{
+  border-color:currentColor;
+  box-shadow:0 0 12px currentColor;
+}
+.award-tab.diamond{color:var(--diamond)}
+.award-tab.gold{color:var(--gold)}
+.award-tab.silver{color:var(--silver)}
+.award-tab.bronze{color:var(--bronze)}
+.award-tab.active.diamond{background:rgba(185,242,255,0.1)}
+.award-tab.active.gold{background:rgba(255,215,0,0.1)}
+.award-tab.active.silver{background:rgba(192,192,192,0.1)}
+.award-tab.active.bronze{background:rgba(205,127,50,0.1)}
+.add-award-btn{
+  padding:8px 14px;border-radius:20px;
+  border:1px dashed rgba(255,255,255,0.2);
+  background:transparent;color:var(--gray-3);
+  font-size:13px;font-family:var(--font);cursor:pointer;
+  transition:all 0.25s;display:flex;align-items:center;gap:4px;
+}
+.add-award-btn:hover{border-color:var(--electric);color:var(--electric)}
+
+/* ═══════════════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════════════ */
+.history-section{padding:20px 28px}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.history-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;
+  background:rgba(0,0,0,0.2);border-radius:var(--radius-xs);
+  border:1px solid rgba(255,255,255,0.06);
+  animation:fadeInUp 0.3s ease;
+}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.history-badge{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:900;flex-shrink:0;
+}
+.history-badge.d1{background:linear-gradient(135deg,#FFD700,#b8860b);color:#1a1a1a}
+.history-badge.d2{background:linear-gradient(135deg,#C0C0C0,#8a8a8a);color:#1a1a1a}
+.history-badge.d3{background:linear-gradient(135deg,#CD7F32,#8b4513);color:#fff}
+.history-badge.dn{background:linear-gradient(135deg,#6C5CE7,#4834d4);color:#fff}
+.history-name{flex:1;font-size:14px;font-weight:600}
+.history-award{font-size:11px;color:var(--gray-3);white-space:nowrap}
+.history-time{font-size:11px;color:var(--gray-3)}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST NOTIFICATIONS
+═══════════════════════════════════════════════════════════ */
+.toast-container{
+  position:fixed;top:20px;right:20px;z-index:9999;
+  display:flex;flex-direction:column;gap:8px;
+  pointer-events:none;
+}
+.toast{
+  padding:12px 18px;border-radius:var(--radius-xs);
+  background:rgba(20,15,50,0.95);
+  backdrop-filter:blur(20px);
+  border:1px solid;
+  font-size:14px;font-weight:500;
+  display:flex;align-items:center;gap:10px;
+  pointer-events:all;cursor:default;
+  animation:toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  max-width:320px;
+}
+.toast.out{animation:toastOut 0.3s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(100%) scale(0.8)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(100%) scale(0.8)}}
+.toast.success{border-color:rgba(0,230,118,0.5);color:#00E676}
+.toast.error{border-color:rgba(255,23,68,0.5);color:#FF1744}
+.toast.warning{border-color:rgba(255,149,0,0.5);color:#FF9500}
+.toast.info{border-color:rgba(0,217,255,0.5);color:#00D9FF}
+
+/* ═══════════════════════════════════════════════════════════
+   CELEBRATION OVERLAY
+═══════════════════════════════════════════════════════════ */
+#celebrationOverlay{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(0,0,0,0.85);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity 0.4s;
+}
+#celebrationOverlay.active{opacity:1;pointer-events:all}
+.celebration-content{
+  text-align:center;position:relative;z-index:2;
+  transform:scale(0.7);transition:transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+#celebrationOverlay.active .celebration-content{transform:scale(1)}
+.celebration-title{
+  font-size:clamp(28px,5vw,52px);font-weight:900;margin-bottom:8px;
+  background:linear-gradient(135deg,#FFD700,#FF10F0,#00D9FF,#FFD700);
+  background-size:300% 300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:gradientFlow 2s ease infinite;
+}
+@keyframes gradientFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.celebration-sub{
+  font-size:16px;color:var(--gray-2);margin-bottom:32px;
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+
+/* Winner cards */
+.winners-grid{
+  display:flex;flex-wrap:wrap;gap:16px;justify-content:center;
+  max-width:700px;margin:0 auto 24px;
+}
+.winner-card{
+  padding:20px 24px;border-radius:16px;
+  border:2px solid;border-width:2px;
+  min-width:160px;text-align:center;
+  position:relative;overflow:hidden;
+  transform:translateY(30px);opacity:0;
+  animation:winnerIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+.winner-card:nth-child(1){animation-delay:0.3s}
+.winner-card:nth-child(2){animation-delay:0.5s}
+.winner-card:nth-child(3){animation-delay:0.7s}
+.winner-card:nth-child(n+4){animation-delay:0.9s}
+@keyframes winnerIn{to{transform:translateY(0);opacity:1}}
+.winner-card.diamond{
+  background:linear-gradient(145deg,rgba(185,242,255,0.15),rgba(0,217,255,0.05));
+  border-color:rgba(185,242,255,0.6);
+  box-shadow:0 0 30px rgba(185,242,255,0.3),0 8px 32px rgba(0,0,0,0.4);
+}
+.winner-card.gold{
+  background:linear-gradient(145deg,rgba(255,215,0,0.15),rgba(255,160,0,0.05));
+  border-color:rgba(255,215,0,0.6);
+  box-shadow:0 0 30px rgba(255,215,0,0.3),0 8px 32px rgba(0,0,0,0.4);
+}
+.winner-card.silver{
+  background:linear-gradient(145deg,rgba(192,192,192,0.12),rgba(150,150,150,0.05));
+  border-color:rgba(192,192,192,0.5);
+  box-shadow:0 0 20px rgba(192,192,192,0.2),0 8px 32px rgba(0,0,0,0.4);
+}
+.winner-card.bronze{
+  background:linear-gradient(145deg,rgba(205,127,50,0.12),rgba(160,80,20,0.05));
+  border-color:rgba(205,127,50,0.5);
+  box-shadow:0 0 20px rgba(205,127,50,0.2),0 8px 32px rgba(0,0,0,0.4);
+}
+.winner-icon{font-size:32px;margin-bottom:8px;display:block}
+.winner-name{
+  font-size:18px;font-weight:800;margin-bottom:4px;
+  animation:textShimmer 2s ease infinite;
+}
+@keyframes textShimmer{
+  0%,100%{filter:drop-shadow(0 0 8px currentColor)}
+  50%{filter:drop-shadow(0 0 16px currentColor)}
+}
+.winner-card.diamond .winner-name{color:var(--diamond)}
+.winner-card.gold .winner-name{color:var(--gold)}
+.winner-card.silver .winner-name{color:var(--silver)}
+.winner-card.bronze .winner-name{color:var(--bronze)}
+.winner-badge{
+  display:inline-block;padding:3px 10px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:0.5px;
+}
+.winner-card.diamond .winner-badge{background:rgba(185,242,255,0.2);color:var(--diamond)}
+.winner-card.gold .winner-badge{background:rgba(255,215,0,0.2);color:var(--gold)}
+.winner-card.silver .winner-badge{background:rgba(192,192,192,0.2);color:var(--silver)}
+.winner-card.bronze .winner-badge{background:rgba(205,127,50,0.2);color:var(--bronze)}
+.winner-crown{position:absolute;top:-8px;right:-8px;font-size:20px;animation:spinSlow 4s linear infinite}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+
+.celebration-actions{display:flex;gap:12px;justify-content:center}
+
+/* Skip overlay */
+.celebration-skip{
+  position:absolute;top:20px;right:20px;
+  background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+  border-radius:8px;padding:8px 16px;
+  color:var(--gray-2);font-family:var(--font);font-size:13px;
+  cursor:pointer;transition:all 0.2s;
+}
+.celebration-skip:hover{background:rgba(255,255,255,0.15);color:var(--white)}
+
+/* ═══════════════════════════════════════════════════════════
+   PARTICLE CANVAS
+═══════════════════════════════════════════════════════════ */
+#confettiCanvas,#particleCanvas{position:fixed;inset:0;z-index:10001;pointer-events:none}
+
+/* ═══════════════════════════════════════════════════════════
+   MODE PANELS
+═══════════════════════════════════════════════════════════ */
+.mode-panel{display:none;animation:fadeIn 0.3s ease}
+.mode-panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════════════════════
+   SETTINGS PANEL
+═══════════════════════════════════════════════════════════ */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.setting-item{
+  background:rgba(0,0,0,0.2);border-radius:var(--radius-xs);
+  padding:12px 14px;border:1px solid rgba(255,255,255,0.06);
+}
+.setting-item label{display:block;font-size:11px;color:var(--gray-3);margin-bottom:4px;letter-spacing:0.3px}
+.setting-item .val{font-size:18px;font-weight:700;color:var(--electric)}
+
+/* ═══════════════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════════════ */
+.footer{
+  text-align:center;padding:20px;
+  font-size:13px;color:var(--gray-3);
+  animation: footerPulse 4s ease-in-out infinite;
+}
+@keyframes footerPulse{
+  0%,100%{opacity:0.6}
+  50%{opacity:1}
+}
+.footer span{color:#FF10F0}
+.footer .heart{animation:heartbeat 1.5s ease infinite;display:inline-block}
+@keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+
+/* ═══════════════════════════════════════════════════════════
+   ENTRANCE ANIMATIONS
+═══════════════════════════════════════════════════════════ */
+.fade-up{animation:fadeUp 0.6s ease forwards}
+.fade-up:nth-child(2){animation-delay:0.1s}
+.fade-up:nth-child(3){animation-delay:0.2s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════ */
+@media(max-width:640px){
+  .form-row,.settings-grid{grid-template-columns:1fr}
+  .wheel-ring{width:220px;height:220px}
+  .wheel-center{width:60px;height:60px;font-size:22px}
+  .roll-number{width:48px;height:56px;font-size:24px}
+  .winner-card{min-width:130px;padding:14px 16px}
+  .btn-lg{padding:14px 28px;font-size:15px}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MISC UTILITIES
+═══════════════════════════════════════════════════════════ */
+.hidden{display:none!important}
+.text-center{text-align:center}
+.mt-2{margin-top:8px}
+.mb-3{margin-bottom:12px}
+.gap-2{gap:8px}
+.flex{display:flex}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.flex-wrap{flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="nebula"></div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Confetti Canvas -->
+<canvas id="confettiCanvas"></canvas>
+<canvas id="particleCanvas"></canvas>
+
+<!-- Celebration Overlay -->
+<div id="celebrationOverlay">
+  <button class="celebration-skip" onclick="skipCelebration()">⏭ 跳过庆祝</button>
+  <div class="celebration-content">
+    <div class="celebration-title">🎉 恭喜幸运儿！🎊</div>
+    <div class="celebration-sub">✨ 好运降临的美妙时刻 ✨</div>
+    <div class="winners-grid" id="winnersGrid"></div>
+    <div class="celebration-actions">
+      <button class="btn btn-secondary btn-sm" onclick="replayCelebration()"><i class="fas fa-redo"></i> 重播</button>
+      <button class="btn btn-primary btn-sm" onclick="skipCelebration()"><i class="fas fa-check"></i> 完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Page -->
+<div class="page">
+<div class="container">
+
+<!-- Header -->
+<header class="header">
+  <div class="logo"><i class="fas fa-sparkles"></i> 幸运大抽奖</div>
+  <p class="tagline">🎁 欢迎来到幸运抽奖，好运即将降临！</p>
+</header>
+
+<!-- Main Card -->
+<div class="glass-card" style="margin-bottom:16px">
+
+  <!-- Mode Tabs -->
+  <div style="padding:24px 28px 0">
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" onclick="switchMode('names')" id="tabNames">
+        <i class="fas fa-paw"></i> 名单抽奖
+      </button>
+      <button class="mode-tab" onclick="switchMode('numbers')" id="tabNumbers">
+        <i class="fas fa-calculator"></i> 人数抽奖
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Names Mode ── -->
+  <div class="mode-panel active" id="panelNames">
+    <div style="padding:0 28px 28px">
+      <div class="input-group">
+        <label class="input-label"><i class="fas fa-users"></i> 参与者名单（每行一个）</label>
+        <textarea class="input" id="nameList" placeholder="张三&#10;李四&#10;王五&#10;赵六&#10;..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Numbers Mode ── -->
+  <div class="mode-panel" id="panelNumbers">
+    <div style="padding:0 28px 28px">
+      <div class="input-group">
+        <label class="input-label"><i class="fas fa-hashtag"></i> 参与者数量</label>
+        <input class="input" type="number" id="personCount" placeholder="例如：100" min="1">
+      </div>
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label"><i class="fas fa-tag"></i> 编号前缀（可选）</label>
+          <input class="input" id="numPrefix" placeholder="例如：N-" value="N-">
+        </div>
+        <div class="input-group">
+          <label class="input-label"><i class="fas fa-play"></i> 起始编号</label>
+          <input class="input" type="number" id="startNum" placeholder="1" value="1" min="0">
+        </div>
+      </div>
+      <div style="background:rgba(0,217,255,0.08);border:1px solid rgba(0,217,255,0.2);border-radius:8px;padding:12px;font-size:13px;color:var(--gray-2)">
+        <i class="fas fa-info-circle" style="color:var(--electric)"></i>
+        将生成 <strong style="color:var(--white)" id="previewCount">0</strong> 个编号：<span id="previewRange" style="color:var(--gray-1)"></span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /glass-card -->
+
+<!-- Award Settings -->
+<div class="glass-card" style="margin-bottom:16px">
+  <div style="padding:24px 28px">
+    <div class="section-header">
+      <div class="section-title"><i class="fas fa-trophy"></i> 奖项设置</div>
+    </div>
+    <div class="award-tabs" id="awardTabs">
+      <button class="award-tab diamond active" onclick="selectAward('diamond')" data-award="diamond">
+        💎 特等奖
+      </button>
+      <button class="award-tab gold" onclick="selectAward('gold')" data-award="gold">
+        🥇 一等奖
+      </button>
+      <button class="award-tab silver" onclick="selectAward('silver')" data-award="silver">
+        🥈 二等奖
+      </button>
+      <button class="award-tab bronze" onclick="selectAward('bronze')" data-award="bronze">
+        🥉 三等奖
+      </button>
+    </div>
+
+    <div class="form-row mb-3">
+      <div class="input-group">
+        <label class="input-label">🎯 本轮抽取人数</label>
+        <input class="input" type="number" id="drawCount" placeholder="1" value="1" min="1">
+      </div>
+      <div class="input-group">
+        <label class="input-label">🏆 当前奖项</label>
+        <select class="input" id="currentAward">
+          <option value="diamond">💎 特等奖</option>
+          <option value="gold">🥇 一等奖</option>
+          <option value="silver">🥈 二等奖</option>
+          <option value="bronze">🥉 三等奖</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggle-wrap">
+      <span class="toggle-label">允许重复中奖</span>
+      <div class="toggle-track" id="allowRepeat" onclick="toggleRepeat(this)">
+        <div class="toggle-thumb"><i class="fas fa-ban" style="font-size:9px"></i></div>
+      </div>
+      <span class="toggle-label" style="color:var(--gray-3)">关闭</span>
+    </div>
+  </div>
+</div>
+
+<!-- Lottery Card -->
+<div class="glass-card" style="margin-bottom:16px">
+  <div class="lottery-section">
+
+    <!-- Wheel -->
+    <div class="wheel-container" id="wheelContainer">
+      <div class="wheel-pointer"></div>
+      <div class="wheel-ring" id="wheelRing">
+        <div class="wheel-inner">
+          <div class="wheel-center" id="wheelCenter">
+            <span id="wheelText">抽</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rolling Display -->
+    <div class="rolling-display" id="rollingDisplay">
+      <div class="result-placeholder">
+        <i class="fas fa-gift"></i>
+        <div>✨ 输入参与者信息，让幸运女神眷顾每一个人</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="btn-group btn-full" style="justify-content:center;flex-wrap:wrap;gap:12px">
+      <button class="btn btn-primary btn-lg" id="drawBtn" onclick="startDraw()" disabled>
+        <i class="fas fa-dice"></i> 开始抽奖
+      </button>
+      <button class="btn btn-ghost btn-lg" id="resetBtn" onclick="resetAll()">
+        <i class="fas fa-redo-alt"></i> 重置
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Results + History -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+  <div class="glass-card">
+    <div class="result-section">
+      <div class="section-header">
+        <div class="section-title"><i class="fas fa-list-check"></i> 本次结果</div>
+        <button class="btn btn-ghost btn-sm" onclick="copyResults()"><i class="fas fa-copy"></i> 复制</button>
+      </div>
+      <div id="currentResults">
+        <div class="result-placeholder">
+          <i class="fas fa-inbox"></i>
+          <div>暂无抽奖结果</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="glass-card">
+    <div class="history-section">
+      <div class="section-header">
+        <div class="section-title"><i class="fas fa-history"></i> 抽奖记录</div>
+        <button class="btn btn-ghost btn-sm" onclick="clearHistory()"><i class="fas fa-trash"></i> 清空</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="result-placeholder">
+          <i class="fas fa-clock"></i>
+          <div>暂无历史记录</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="glass-card" style="margin-bottom:16px">
+  <div style="padding:20px 28px">
+    <div class="section-title mb-3"><i class="fas fa-chart-bar"></i> 抽奖统计</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center">
+      <div>
+        <div style="font-size:28px;font-weight:900;color:var(--electric)" id="statTotal">0</div>
+        <div style="font-size:11px;color:var(--gray-3)">总参与人数</div>
+      </div>
+      <div>
+        <div style="font-size:28px;font-weight:900;color:#FFD700" id="statWinners">0</div>
+        <div style="font-size:11px;color:var(--gray-3)">已中奖人数</div>
+      </div>
+      <div>
+        <div style="font-size:28px;font-weight:900;color:#00E676" id="statLeft">0</div>
+        <div style="font-size:11px;color:var(--gray-3)">剩余人数</div>
+      </div>
+      <div>
+        <div style="font-size:28px;font-weight:900;color:#FF10F0" id="statDraws">0</div>
+        <div style="font-size:11px;color:var(--gray-3)">抽奖轮次</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  幸运抽奖 © 2025 <span class="heart">❤️</span> 祝您好运 <span>⭐</span>
+</footer>
+
+</div><!-- /container -->
+</div><!-- /page -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let state = {
+  mode: 'names',
+  participants: [],
+  excludedIds: new Set(),
+  currentAward: 'diamond',
+  drawCount: 1,
+  allowRepeat: false,
+  history: [],
+  isDrawing: false,
+  stats: { total: 0, winners: 0, draws: 0 }
+};
+
+const AWARD_LABELS = {
+  diamond: '💎 特等奖',
+  gold: '🥇 一等奖',
+  silver: '🥈 二等奖',
+  bronze: '🥉 三等奖'
+};
+const AWARD_COLORS = {
+  diamond: { border: 'rgba(185,242,255,0.6)', glow: 'rgba(185,242,255,0.3)', icon: '💎' },
+  gold:    { border: 'rgba(255,215,0,0.6)',    glow: 'rgba(255,215,0,0.3)',    icon: '🥇' },
+  silver:  { border: 'rgba(192,192,192,0.5)',  glow: 'rgba(192,192,192,0.2)', icon: '🥈' },
+  bronze:  { border: 'rgba(205,127,50,0.5)',    glow: 'rgba(205,127,50,0.2)',  icon: '🥉' }
+};
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+function toast(msg, type='info', duration=3500) {
+  const tc = document.getElementById('toastContainer');
+  const icons = { success:'fa-check-circle', error:'fa-times-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, duration);
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODE SWITCH
+// ═══════════════════════════════════════════════════════════
+function switchMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab' + (mode === 'names' ? 'Names' : 'Numbers')).classList.add('active');
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel' + (mode === 'names' ? 'Names' : 'Numbers')).classList.add('active');
+  updateRollingDisplay();
+  updateDrawButton();
+}
+
+// ═══════════════════════════════════════════════════════════
+// PARTICIPANT MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+function getParticipants() {
+  if (state.mode === 'names') {
+    const raw = document.getElementById('nameList').value;
+    return raw.split('\n').map(s => s.trim()).filter(Boolean);
+  } else {
+    const count = parseInt(document.getElementById('personCount').value) || 0;
+    const prefix = document.getElementById('numPrefix').value || '';
+    const start = parseInt(document.getElementById('startNum').value) || 1;
+    return Array.from({ length: count }, (_, i) => prefix + (start + i));
+  }
+}
+
+function updateStats() {
+  const all = getParticipants();
+  state.stats.total = all.length;
+  state.stats.winners = state.history.length;
+  state.stats.draws = state.stats.winners;
+  document.getElementById('statTotal').textContent = all.length;
+  document.getElementById('statWinners').textContent = state.history.length;
+  document.getElementById('statLeft').textContent = Math.max(0, all.length - state.history.length);
+  document.getElementById('statDraws').textContent = state.stats.draws;
+}
+
+function updateDrawButton() {
+  const btn = document.getElementById('drawBtn');
+  const count = parseInt(document.getElementById('drawCount').value) || 0;
+  btn.disabled = state.isDrawing || getParticipants().length === 0 || count <= 0;
+}
+
+function updatePreview() {
+  const count = parseInt(document.getElementById('personCount').value) || 0;
+  const prefix = document.getElementById('numPrefix').value || '';
+  const start = parseInt(document.getElementById('startNum').value) || 1;
+  document.getElementById('previewCount').textContent = count;
+  if (count > 0) {
+    document.getElementById('previewRange').textContent =
+      `${prefix}${start} ~ ${prefix}${(start + count - 1)}`;
+  } else {
+    document.getElementById('previewRange').textContent = '—';
+  }
+  updateDrawButton();
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAW LOGIC
+// ═══════════════════════════════════════════════════════════
+async function startDraw() {
+  if (state.isDrawing) return;
+  const all = getParticipants();
+  const count = parseInt(document.getElementById('drawCount').value) || 1;
+  const award = document.getElementById('currentAward').value;
+  if (all.length === 0) { toast('请先输入参与者信息！', 'warning'); return; }
+  if (!state.allowRepeat && all.length <= state.history.length) {
+    toast('所有参与者已全部中奖，无法继续抽奖！', 'error'); return;
+  }
+  if (!state.allowRepeat && count > all.length - state.history.length) {
+    toast(`剩余 ${all.length - state.history.length} 人可抽取，请减少抽取人数！`, 'warning'); return;
+  }
+
+  state.isDrawing = true;
+  updateDrawButton();
+
+  const winners = [];
+  const pool = state.allowRepeat
+    ? [...all]
+    : all.filter(p => !state.excludedIds.has(p));
+
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    winners.push(pool[idx]);
+    if (!state.allowRepeat) {
+      state.excludedIds.add(pool[idx]);
+      pool.splice(idx, 1);
+    }
+  }
+
+  // Rolling animation
+  await animateRoll(all, winners);
+
+  // Add to history
+  winners.forEach(w => {
+    state.history.unshift({ name: w, award, time: new Date() });
+  });
+
+  renderHistory();
+  renderCurrentResults(winners, award);
+  updateStats();
+  toast(`恭喜 ${winners.join('、')} 获得 ${AWARD_LABELS[award]}！`, 'success');
+
+  state.isDrawing = false;
+  updateDrawButton();
+
+  // Trigger celebration
+  setTimeout(() => triggerCelebration(winners, award), 500);
+}
+
+async function animateRoll(pool, winners) {
+  const rd = document.getElementById('rollingDisplay');
+  const wc = document.getElementById('wheelCenter');
+  const wr = document.getElementById('wheelRing');
+
+  // Show rolling numbers
+  rd.innerHTML = '';
+  const slots = Math.min(pool.length, 8);
+  const nums = [];
+  for (let i = 0; i < slots; i++) nums.push(document.createElement('div'));
+  nums.forEach((n, i) => {
+    n.className = 'roll-number';
+    n.style.animationDelay = (i * 0.05) + 's';
+    rd.appendChild(n);
+  });
+
+  // Wheel spin visual
+  wr.style.transition = '';
+  wr.style.transform = 'rotate(0deg)';
+  wc.style.transition = '';
+  wc.style.transform = 'rotate(0deg)';
+  void wr.offsetWidth;
+
+  const spinDuration = 3500;
+  const totalRotation = 1800 + Math.random() * 720;
+
+  wr.style.transition = `transform ${spinDuration}ms cubic-bezier(0.17,0.67,0.12,0.99)`;
+  wr.style.transform = `rotate(${totalRotation}deg)`;
+  wc.style.transition = `transform ${spinDuration}ms cubic-bezier(0.17,0.67,0.12,0.99)`;
+  wc.style.transform = `rotate(-${totalRotation}deg)`;
+
+  // Fast roll text
+  const rollInterval = setInterval(() => {
+    nums.forEach(n => { n.textContent = pool[Math.floor(Math.random() * pool.length)]; });
+  }, 60);
+
+  await new Promise(r => setTimeout(r, spinDuration * 0.75));
+  clearInterval(rollInterval);
+
+  // Slow down and land on winners
+  const winnerSlots = winners.length;
+  winners.forEach((w, i) => {
+    setTimeout(() => {
+      nums[i].textContent = w;
+      nums[i].style.borderColor = '#00D9FF';
+      nums[i].style.boxShadow = '0 0 20px rgba(0,217,255,0.6), 0 4px 16px rgba(0,0,0,0.3)';
+    }, i * 100);
+  });
+
+  // Update wheel center
+  wc.querySelector('#wheelText').textContent = winners[0];
+
+  await new Promise(r => setTimeout(r, 1500));
+}
+
+function renderCurrentResults(winners, award) {
+  const el = document.getElementById('currentResults');
+  if (!winners.length) {
+    el.innerHTML = '<div class="result-placeholder"><i class="fas fa-inbox"></i><div>暂无抽奖结果</div></div>';
+    return;
+  }
+  const ac = AWARD_COLORS[award];
+  el.innerHTML = winners.map((w, i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);animation:fadeInUp 0.4s ease ${i*0.1}s both">
+      <div style="width:36px;height:36px;border-radius:50%;background:${ac.glow};border:2px solid ${ac.border};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 12px ${ac.glow}">${ac.icon}</div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:700">${w}</div>
+        <div style="font-size:11px;color:var(--gray-3)">${AWARD_LABELS[award]}</div>
+      </div>
+      <div style="font-size:20px">${ac.icon}</div>
+    </div>
+  `).join('');
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if (!state.history.length) {
+    el.innerHTML = '<div class="result-placeholder"><i class="fas fa-clock"></i><div>暂无历史记录</div></div>';
+    return;
+  }
+  el.innerHTML = state.history.map((h, i) => {
+    const badgeClass = h.award === 'diamond' ? 'd1' : h.award === 'gold' ? 'd2' : h.award === 'silver' ? 'd3' : 'dn';
+    const timeStr = h.time.toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    return `
+      <div class="history-item">
+        <div class="history-badge ${badgeClass}">${i + 1}</div>
+        <div class="history-name">${h.name}</div>
+        <div class="history-award">${AWARD_LABELS[h.award]}</div>
+        <div class="history-time">${timeStr}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOGGLE REPEAT
+// ═══════════════════════════════════════════════════════════
+function toggleRepeat(el) {
+  el.classList.toggle('active');
+  state.allowRepeat = el.classList.contains('active');
+  if (state.allowRepeat) {
+    el.querySelector('.toggle-thumb').innerHTML = '<i class="fas fa-sync" style="font-size:9px;color:#fff"></i>';
+    el.nextElementSibling.textContent = '开启';
+  } else {
+    el.querySelector('.toggle-thumb').innerHTML = '<i class="fas fa-ban" style="font-size:9px"></i>';
+    el.nextElementSibling.textContent = '关闭';
+    state.excludedIds.clear();
+  }
+  toast(state.allowRepeat ? '已开启重复中奖模式' : '已关闭重复中奖模式', 'info');
+}
+
+// ═══════════════════════════════════════════════════════════
+// AWARD SELECTION
+// ═══════════════════════════════════════════════════════════
+function selectAward(award) {
+  state.currentAward = award;
+  document.querySelectorAll('.award-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-award="${award}"]`).classList.add('active');
+  document.getElementById('currentAward').value = award;
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════════════════
+function resetAll() {
+  state.history = [];
+  state.excludedIds.clear();
+  state.stats = { total: 0, winners: 0, draws: 0 };
+  document.getElementById('currentResults').innerHTML =
+    '<div class="result-placeholder"><i class="fas fa-inbox"></i><div>暂无抽奖结果</div></div>';
+  document.getElementById('historyList').innerHTML =
+    '<div class="result-placeholder"><i class="fas fa-clock"></i><div>暂无历史记录</div></div>';
+  updateRollingDisplay();
+  updateStats();
+  updateDrawButton();
+  toast('已重置所有数据', 'success');
+}
+
+function clearHistory() {
+  state.history = [];
+  state.excludedIds.clear();
+  renderHistory();
+  updateStats();
+  toast('历史记录已清空', 'success');
+}
+
+function copyResults() {
+  if (!state.history.length) { toast('暂无结果可复制', 'warning'); return; }
+  const text = state.history.map(h => `${h.name} - ${AWARD_LABELS[h.award]}`).join('\n');
+  navigator.clipboard.writeText(text).then(() => toast('结果已复制到剪贴板！', 'success'));
+}
+
+function updateRollingDisplay() {
+  const rd = document.getElementById('rollingDisplay');
+  rd.innerHTML = `
+    <div class="result-placeholder">
+      <i class="fas fa-gift"></i>
+      <div>✨ ${state.mode === 'names' ? '输入参与者姓名，让幸运降临' : '设置人数和编号，准备开始抽奖'}</div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CELEBRATION SYSTEM
+// ═══════════════════════════════════════════════════════════
+let confettiAnimId = null;
+let particleAnimId = null;
+
+function triggerCelebration(winners, award) {
+  const overlay = document.getElementById('celebrationOverlay');
+  const grid = document.getElementById('winnersGrid');
+
+  // Build winner cards
+  const ac = AWARD_COLORS[award];
+  grid.innerHTML = winners.map((w, i) => `
+    <div class="winner-card ${award}">
+      ${award === 'diamond' ? '<span class="winner-crown">👑</span>' : ''}
+      <span class="winner-icon">${ac.icon}</span>
+      <div class="winner-name">${w}</div>
+      <span class="winner-badge">${AWARD_LABELS[award]}</span>
+    </div>
+  `).join('');
+
+  overlay.classList.add('active');
+
+  // Haptic feedback (mobile)
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+
+  startConfetti();
+  startParticleBurst();
+}
+
+function skipCelebration() {
+  stopConfetti();
+  stopParticles();
+  document.getElementById('celebrationOverlay').classList.remove('active');
+}
+
+function replayCelebration() {
+  stopConfetti();
+  stopParticles();
+  startConfetti();
+  startParticleBurst();
+}
+
+// Confetti
+function startConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height - canvas.height,
+    w: Math.random() * 10 + 5,
+    h: Math.random() * 6 + 3,
+    color: ['#FFD700','#FF10F0','#00D9FF','#6C5CE7','#00E676','#FF9500'][Math.floor(Math.random()*6)],
+    vx: (Math.random() - 0.5) * 4,
+    vy: Math.random() * 4 + 2,
+    rotation: Math.random() * 360,
+    rotSpeed: (Math.random() - 0.5) * 8,
+    wobble: Math.random() * Math.PI * 2
+  }));
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx + Math.sin(p.wobble + frame * 0.02) * 1.5;
+      p.y += p.vy;
+      p.rotation += p.rotSpeed;
+      p.wobble += 0.05;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      if (p.y > canvas.height + 20) p.y = -20;
+    });
+    frame++;
+    confettiAnimId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function stopConfetti() {
+  if (confettiAnimId) { cancelAnimationFrame(confettiAnimId); confettiAnimId = null; }
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// Gold coin particles
+function startParticleBurst() {
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const particles = Array.from({ length: 80 }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 6 + 2;
+    return {
+      x: cx, y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: Math.random() * 5 + 2,
+      color: ['#FFD700','#FF10F0','#00D9FF','#fff'][Math.floor(Math.random()*4)],
+      alpha: 1,
+      decay: Math.random() * 0.02 + 0.01
+    };
+  });
+
+  // Also add floating sparkles
+  const sparkles = Array.from({ length: 40 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 3 + 1,
+    alpha: 0,
+    phase: Math.random() * Math.PI * 2,
+    speed: Math.random() * 0.02 + 0.01
+  }));
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Burst particles
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.15; // gravity
+      p.vx *= 0.99;
+      p.alpha -= p.decay;
+      if (p.alpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // Sparkles
+    sparkles.forEach(s => {
+      s.phase += s.speed;
+      s.alpha = (Math.sin(s.phase) + 1) / 2;
+      if (s.alpha > 0.1) {
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    frame++;
+    if (frame < 180) {
+      particleAnimId = requestAnimationFrame(draw);
+    } else {
+      stopParticles();
+    }
+  }
+  draw();
+}
+
+function stopParticles() {
+  if (particleAnimId) { cancelAnimationFrame(particleAnimId); particleAnimId = null; }
+  const canvas = document.getElementById('particleCanvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// ═══════════════════════════════════════════════════════════
+// BUTTON RIPPLE EFFECT
+// ═══════════════════════════════════════════════════════════
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    if (this.disabled) return;
+    const ripple = document.createElement('span');
+    ripple.className = 'btn-ripple';
+    const rect = this.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+    ripple.style.top = (e.clientY - rect.top - size/2) + 'px';
+    this.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════
+// BACKGROUND STAR PARTICLES
+// ═══════════════════════════════════════════════════════════
+(function initBgStars() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const stars = Array.from({ length: 150 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.3,
+    alpha: Math.random(),
+    speed: Math.random() * 0.02 + 0.005,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  // Nebula clouds
+  const clouds = Array.from({ length: 6 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 300 + 100,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.2,
+    color: ['rgba(108,92,231,0.04)','rgba(0,217,255,0.03)','rgba(255,16,240,0.03)'][Math.floor(Math.random()*3)]
+  }));
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    frame++;
+
+    // Stars
+    stars.forEach(s => {
+      s.phase += s.speed;
+      s.alpha = (Math.sin(s.phase) + 1) / 2 * 0.8 + 0.1;
+      ctx.save();
+      ctx.globalAlpha = s.alpha;
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 3;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Nebula clouds
+    clouds.forEach(c => {
+      c.x += c.vx;
+      c.y += c.vy;
+      if (c.x < -c.r) c.x = canvas.width + c.r;
+      if (c.x > canvas.width + c.r) c.x = -c.r;
+      if (c.y < -c.r) c.y = canvas.height + c.r;
+      if (c.y > canvas.height + c.r) c.y = -c.r;
+      const grd = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+      grd.addColorStop(0, c.color);
+      grd.addColorStop(1, 'transparent');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════
+// INPUT BINDINGS
+// ═══════════════════════════════════════════════════════════
+document.getElementById('nameList').addEventListener('input', () => {
+  updateStats();
+  updateDrawButton();
+});
+document.getElementById('personCount').addEventListener('input', updatePreview);
+document.getElementById('numPrefix').addEventListener('input', updatePreview);
+document.getElementById('startNum').addEventListener('input', updatePreview);
+document.getElementById('drawCount').addEventListener('input', updateDrawButton);
+
+// Award preset count shortcuts
+document.querySelectorAll('.award-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const award = tab.dataset.award;
+    const counts = { diamond: 1, gold: 2, silver: 3, bronze: 5 };
+    document.getElementById('drawCount').value = counts[award] || 1;
+    updateDrawButton();
+  });
+});
+
+// Keyboard shortcut: Enter to draw
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !state.isDrawing) {
+    const active = document.activeElement;
+    const isInput = ['INPUT','TEXTAREA','SELECT'].includes(active.tagName);
+    if (!isInput) startDraw();
+  }
+  if (e.key === 'Escape') skipCelebration();
+});
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+updateDrawButton();
+updatePreview();
+updateRollingDisplay();
+</script>
+</body>
+</html>
